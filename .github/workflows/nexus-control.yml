@@ -33,7 +33,7 @@ on:
       ledger_path:
         description: "Ledger file path in the ledger repository"
         required: false
-        default: "ledger.jsonl"
+        default: "data/ledger.jsonl"
         type: string
       currency:
         description: "Ledger currency"

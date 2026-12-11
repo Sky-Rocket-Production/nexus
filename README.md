@@ -18,8 +18,8 @@ this repository adds only the dashboard data contract below.
 **Data status:** current as of `2026-12-11`.
 
 **Project uptime:** 192 hours since 2026-12-03 (UTC date boundary).
-**Discovered modules:** 1.
-**Financial source:** no repository currently publishes the `srp-ledger` topic.
+**Discovered modules:** 2.
+**Financial source:** [Sky-Rocket-Production/vault](https://github.com/Sky-Rocket-Production/vault).
 
 ![Project uptime in hours](data/dashboard/uptime.svg)
 
@@ -33,6 +33,7 @@ this repository adds only the dashboard data contract below.
 | Repository | Stars | Status |
 | --- | ---: | --- |
 | [fuel](<https://github.com/Sky-Rocket-Production/fuel>) | 0 | Active |
+| [vault](<https://github.com/Sky-Rocket-Production/vault>) | 0 | Active |
 
 </details>
 <!-- END GENERATED: dashboard -->

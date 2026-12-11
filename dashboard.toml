@@ -8,7 +8,7 @@ module_topic = "srp-module"
 ledger_topic = "srp-ledger"
 
 [ledger]
-path = "ledger.jsonl"
+path = "data/ledger.jsonl"
 contract_version = 1
 
 [dashboard]

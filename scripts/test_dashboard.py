@@ -49,7 +49,7 @@ class DashboardRenderingTests(unittest.TestCase):
                 "ledger_topic": "srp-ledger",
             },
             "ledger": {
-                "path": "ledger.jsonl",
+                "path": "data/ledger.jsonl",
                 "contract_version": 1,
             },
             "dashboard": {
@@ -62,16 +62,16 @@ class DashboardRenderingTests(unittest.TestCase):
             "modules": [
                 {
                     "id": "101",
-                    "name": "vibe-coding",
-                    "full_name": "Sky-Rocket-Production/vibe-coding",
-                    "html_url": "https://github.com/Sky-Rocket-Production/vibe-coding",
+                    "name": "vault",
+                    "full_name": "Sky-Rocket-Production/vault",
+                    "html_url": "https://github.com/Sky-Rocket-Production/vault",
                     "stars": 12,
                     "archived": False,
                     "default_branch": "main",
                 }
             ],
             "ledger": {
-                "repository": "Sky-Rocket-Production/treasury",
+                "repository": "Sky-Rocket-Production/vault",
                 "entries": [
                     {"date": "2026-12-09", "type": "cost", "amount_cents": 1250},
                     {"date": "2026-12-10", "type": "revenue", "amount_cents": 5000},
@@ -97,7 +97,7 @@ class DashboardRenderingTests(unittest.TestCase):
         readme = outputs[self.root / "README.md"]
         self.assertIn("Project uptime:** 192 hours", readme)
         self.assertIn(
-            "[vibe-coding](<https://github.com/Sky-Rocket-Production/vibe-coding>)",
+            "[vault](<https://github.com/Sky-Rocket-Production/vault>)",
             readme,
         )
         self.assertIn("finance.svg", readme)
@@ -115,7 +115,7 @@ class DashboardRenderingTests(unittest.TestCase):
             {
                 "date": "2026-12-10",
                 "repository_id": "101",
-                "repository": "vibe-coding",
+                "repository": "vault",
                 "stars": 11,
             }
         ]
@@ -160,8 +160,8 @@ class DashboardRenderingTests(unittest.TestCase):
         repositories = [
             {
                 "id": 101,
-                "name": "vibe-coding",
-                "full_name": "Sky-Rocket-Production/vibe-coding",
+                "name": "vault",
+                "full_name": "Sky-Rocket-Production/vault",
                 "topics": ["srp-module"],
                 "stargazers_count": 12,
             },
@@ -282,7 +282,7 @@ class ControlConfigurationTests(unittest.TestCase):
                 github_org="Sky-Rocket-Production",
                 module_topic="srp-module",
                 ledger_topic="srp-ledger",
-                ledger_path="ledger.jsonl",
+                ledger_path="data/ledger.jsonl",
                 currency="USD",
             )
             text = path.read_text(encoding="utf-8")
@@ -299,7 +299,7 @@ class ControlConfigurationTests(unittest.TestCase):
                     github_org="../unsafe",
                     module_topic="srp-module",
                     ledger_topic="srp-ledger",
-                    ledger_path="ledger.jsonl",
+                    ledger_path="data/ledger.jsonl",
                     currency="USD",
                 )
 
@@ -312,7 +312,7 @@ class ControlConfigurationTests(unittest.TestCase):
                     github_org="Sky-Rocket-Production",
                     module_topic="srp-module",
                     ledger_topic="srp-ledger",
-                    ledger_path="ledger.jsonl",
+                    ledger_path="data/ledger.jsonl",
                     currency="USD",
                 )
 

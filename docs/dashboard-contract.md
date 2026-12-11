@@ -14,7 +14,7 @@ Archived repositories remain visible while they retain the topic; removing the t
 
 ## Finance ledger
 
-Exactly one public repository may carry the `srp-ledger` topic. It publishes `ledger.jsonl` at its root. `nexus` reads that file through the GitHub API and does not edit or mirror the ledger as a second source of truth.
+Exactly one public repository may carry the `srp-ledger` topic. It publishes `data/ledger.jsonl` at that path. `nexus` reads that file through the GitHub API and does not edit or mirror the ledger as a second source of truth.
 
 Each non-empty line is one JSON object. `schema_version` is required and must be `1`:
 
