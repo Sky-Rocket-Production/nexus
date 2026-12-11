@@ -1,0 +1,11 @@
+# Local signing keys; never commit.
+.dashboard-keys/
+
+# Python bytecode and local environments.
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local-only configuration and temporary output.
+dashboard.local.toml
+.coverage
