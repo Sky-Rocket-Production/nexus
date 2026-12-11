@@ -1,0 +1,17 @@
+[project]
+# The uptime clock starts at midnight UTC on this calendar date.
+started_on = "2026-12-03"
+github_org = "Sky-Rocket-Production"
+
+[discovery]
+module_topic = "srp-module"
+ledger_topic = "srp-ledger"
+
+[ledger]
+path = "ledger.jsonl"
+contract_version = 1
+
+[dashboard]
+currency = "USD"
+history_path = "data/dashboard/stars.jsonl"
+cache_path = "data/dashboard/cache.json"

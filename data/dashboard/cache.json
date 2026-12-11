@@ -1,0 +1,19 @@
+{
+  "generated_by": "python3 scripts/dashboard.py render",
+  "refreshed_on": "2026-12-11",
+  "schema_version": 2,
+  "snapshot": {
+    "ledger": null,
+    "modules": [
+      {
+        "archived": false,
+        "default_branch": "main",
+        "full_name": "Sky-Rocket-Production/fuel",
+        "html_url": "https://github.com/Sky-Rocket-Production/fuel",
+        "id": "1489351791",
+        "name": "fuel",
+        "stars": 0
+      }
+    ]
+  }
+}
