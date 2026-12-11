@@ -1,0 +1,180 @@
+name: nexus-control
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Control-plane operation"
+        required: true
+        type: choice
+        options:
+          - refresh
+          - configure
+      started_on:
+        description: "Project start date (UTC calendar date)"
+        required: false
+        default: "2026-12-03"
+        type: string
+      github_org:
+        description: "GitHub organisation slug"
+        required: false
+        default: "Sky-Rocket-Production"
+        type: string
+      module_topic:
+        description: "Topic used to discover module repositories"
+        required: false
+        default: "srp-module"
+        type: string
+      ledger_topic:
+        description: "Topic used to discover the finance ledger repository"
+        required: false
+        default: "srp-ledger"
+        type: string
+      ledger_path:
+        description: "Ledger file path in the ledger repository"
+        required: false
+        default: "ledger.jsonl"
+        type: string
+      currency:
+        description: "Ledger currency"
+        required: false
+        default: "USD"
+        type: string
+
+concurrency:
+  group: nexus-control
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  control:
+    name: Apply a Nexus control-plane operation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Mint GitHub App installation token
+        env:
+          APP_ID: ${{ vars.SKY_ROCKET_APP_ID }}
+          APP_INSTALLATION_ID: ${{ vars.SKY_ROCKET_APP_INSTALLATION_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.SKY_ROCKET_APP_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$APP_ID" || -z "$APP_INSTALLATION_ID" || -z "$APP_PRIVATE_KEY" ]]; then
+            echo "::error::GitHub App ID, installation ID, and private key must be configured."
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$APP_PRIVATE_KEY" > ~/.ssh/sky_rocket_app.pem
+          chmod 600 ~/.ssh/sky_rocket_app.pem
+          now=$(date +%s)
+          header=$(python3 -c 'import base64,json; print(base64.urlsafe_b64encode(json.dumps({"alg":"RS256","typ":"JWT"},separators=(",",":")).encode()).rstrip(b"=").decode())')
+          payload=$(APP_ID="$APP_ID" NOW="$now" python3 -c 'import base64,json,os; now=int(os.environ["NOW"]); print(base64.urlsafe_b64encode(json.dumps({"iat":now-60,"exp":now+540,"iss":os.environ["APP_ID"]},separators=(",",":")).encode()).rstrip(b"=").decode())')
+          unsigned="$header.$payload"
+          printf '%s' "$unsigned" | openssl dgst -sha256 -sign ~/.ssh/sky_rocket_app.pem -binary > /tmp/sky-rocket-app.sig
+          signature=$(python3 -c 'import base64; print(base64.urlsafe_b64encode(open("/tmp/sky-rocket-app.sig","rb").read()).rstrip(b"=").decode().replace("+","-").replace("/","_"))')
+          jwt="$unsigned.$signature"
+          token=$(curl -fsS \
+            -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $jwt" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/app/installations/$APP_INSTALLATION_ID/access_tokens" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+          echo "GITHUB_APP_TOKEN=$token" >> "$GITHUB_ENV"
+          rm -f /tmp/sky-rocket-app.sig ~/.ssh/sky_rocket_app.pem
+
+      - name: Apply the operation
+        env:
+          GH_TOKEN: ${{ env.GITHUB_APP_TOKEN }}
+          SIGNING_KEY: ${{ secrets.PROFILE_SIGNING_KEY }}
+          CONTROL_ACTION: ${{ inputs.action }}
+          STARTED_ON: ${{ inputs.started_on }}
+          GITHUB_ORG: ${{ inputs.github_org }}
+          MODULE_TOPIC: ${{ inputs.module_topic }}
+          LEDGER_TOPIC: ${{ inputs.ledger_topic }}
+          LEDGER_PATH: ${{ inputs.ledger_path }}
+          CURRENCY: ${{ inputs.currency }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          if [[ "$CONTROL_ACTION" == "configure" ]]; then
+            python3 scripts/dashboard.py configure \
+              --started-on "$STARTED_ON" \
+              --github-org "$GITHUB_ORG" \
+              --module-topic "$MODULE_TOPIC" \
+              --ledger-topic "$LEDGER_TOPIC" \
+              --ledger-path "$LEDGER_PATH" \
+              --currency "$CURRENCY"
+          fi
+          python3 scripts/dashboard.py render
+          python3 -m unittest scripts/test_dashboard.py
+
+          changed=$(git status --porcelain --untracked-files=all | sed 's/^...//')
+          if [[ -z "$changed" ]]; then
+            echo "the Nexus control plane is already current"
+            exit 0
+          fi
+          allowed=$'README.md\ndashboard.toml\ndata/dashboard/cache.json\ndata/dashboard/stars.jsonl\ndata/dashboard/uptime.svg\ndata/dashboard/finance.svg\ndata/dashboard/stars.svg'
+          while IFS= read -r path; do
+            [[ -n "$path" ]] || continue
+            if ! grep -Fxq "$path" <<< "$allowed"; then
+              echo "::error::unexpected control-plane change: $path"
+              exit 1
+            fi
+          done <<< "$changed"
+          if [[ -z "$SIGNING_KEY" ]]; then
+            echo "::error::PROFILE_SIGNING_KEY is not set."
+            exit 1
+          fi
+
+          git config user.name "tpc-pascal"
+          git config user.email "tpcmemory2005@gmail.com"
+          git config gpg.format ssh
+          printf '%s\n' "$SIGNING_KEY" > ~/.ssh/profile_signing
+          chmod 600 ~/.ssh/profile_signing
+          git config user.signingkey ~/.ssh/profile_signing
+          git config commit.gpgsign true
+
+          git switch --force-create nexus/control
+          git add README.md dashboard.toml data/dashboard/cache.json data/dashboard/stars.jsonl \
+            data/dashboard/uptime.svg data/dashboard/finance.svg data/dashboard/stars.svg
+          if [[ "$CONTROL_ACTION" == "configure" ]]; then
+            subject="feat(nexus): update control-plane configuration"
+          else
+            subject="chore(dashboard): refresh generated README dashboard"
+          fi
+          git commit -S -m "$subject" \
+            -m "Work done" \
+            -m "- Apply the requested Nexus $CONTROL_ACTION control-plane operation." \
+            -m "Effect" \
+            -m "- Updates the central dashboard configuration and public generated metrics when values change." \
+            -m "Benefits" \
+            -m "- Keeps repository discovery, ledger inputs, and generated outputs auditable." \
+            -m "Files changed" \
+            -m "$(git diff --cached --name-only | sed 's/^/- /')" \
+            -m "Co-authored-by: sky-rocket-automation-agent[bot] <365833153+sky-rocket-automation-agent[bot]@users.noreply.github.com>"
+          git push --force origin nexus/control
+
+          pr=$(gh pr list --head nexus/control --state open --json number --jq '.[0].number // empty')
+          if [[ -z "$pr" ]]; then
+            url=$(gh pr create \
+              --base main \
+              --head nexus/control \
+              --title "$subject" \
+              --body "Applies a Nexus control-plane $CONTROL_ACTION operation and waits for CI before squash-merging.")
+            pr=$(gh pr view "$url" --json number --jq .number)
+          fi
+          gh pr merge "$pr" --auto --squash
